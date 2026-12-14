@@ -12,7 +12,12 @@ You will set up three free services, in this order:
 
 We do Google first because it gives you a link that the website needs.
 
-**What happens when a visitor submits the form:** their first name, last name, contact number, email and message are added as a new row in the Google Sheet, and a notification email goes to **jennifer.rodrigues96@gmail.com**. Replying to that email goes straight to the visitor.
+**What happens when a visitor submits the form:**
+- Their first name, last name, contact number, email and message are added as a new row in the Google Sheet, with a **Status** dropdown (New, Contacted, Booked, Closed) for tracking follow-ups.
+- A branded **"New enquiry"** email goes to **jennifer.rodrigues96@gmail.com**, with one-tap **Reply**, **Call** and **WhatsApp** buttons. Replying to that email goes straight to the visitor.
+- The visitor gets a branded **"Thank you for contacting us"** confirmation email. This can be switched off.
+
+Previews of both emails are in `email-previews/`.
 
 ### What's in the zip
 
@@ -20,7 +25,8 @@ We do Google first because it gives you a link that the website needs.
 |---|---|
 | `index.html` | The website |
 | `assets/logo.png` | The logo |
-| `google-apps-script/Code.gs` | The script that saves to the Sheet and sends the email |
+| `google-apps-script/Code.gs` | The script that saves to the Sheet and sends the emails |
+| `email-previews/` | Pictures of the notification and confirmation emails |
 | `SETUP-GUIDE.md` | This guide |
 
 **Before you start:** unzip `aspire-achieve-website.zip` (on Windows, right-click it and choose **Extract All**; on Mac, double-click it). Keep that folder handy.
@@ -42,7 +48,11 @@ Do this part while signed in to the Google account that should own the enquiries
 2. At the top left, rename the project (click "Untitled project") to **Website Contact Form**.
 3. You will see a file called `Code.gs` with a few lines of code. Select all of it and delete it.
 4. Open `google-apps-script/Code.gs` from the unzipped folder in Notepad (Windows) or TextEdit (Mac). Copy everything and paste it into the Apps Script editor.
-5. Optional: near the top, `NOTIFY_EMAIL` says who gets notified. To notify more than one person, separate the addresses with commas inside the quotes, e.g. `'a@gmail.com, b@gmail.com'`.
+5. Optional: the **SETTINGS** section at the top controls the emails:
+   - `NOTIFY_EMAIL`: who gets notified. For more than one person, separate addresses with commas inside the quotes, e.g. `'a@gmail.com, b@gmail.com'`.
+   - `SEND_AUTO_REPLY`: `true` sends visitors a confirmation email; change to `false` to turn it off.
+   - `BUSINESS`: the name, phone, address and signature shown in the emails.
+   - `website` and `logoUrl`: leave empty for now. After Part 3 you'll fill these in so the emails show the real logo (see "Adding the logo to the emails" below).
 6. Click the **Save** icon (floppy disk).
 
 ### 1.3 Run setup once
@@ -56,7 +66,7 @@ This creates the column headers, gives the script permission, and sends a test e
 5. Wait for "Execution completed" at the bottom.
 6. Check two things:
    - The Sheet now has a tab called **Enquiries** with headers (Timestamp, First Name, Last Name, Contact Number, Email, Message, Page).
-   - A test email arrived at the notification address. Check Spam if you don't see it.
+   - Two sample emails arrived at the notification address: a "New enquiry" notification and the visitor's "Thank you" confirmation (both for a test enquiry from "Priya Sharma (TEST)"). Check Spam if you don't see them, and mark them **Not spam**.
 
 ### 1.4 Publish the script as a web app
 
@@ -156,6 +166,21 @@ If both happened, you're done.
 
 ---
 
+## Adding the logo to the emails (after the site is live)
+
+Emails can't use files from your computer, so the logo has to come from the live website.
+
+1. In Apps Script, find the `BUSINESS` settings at the top and fill in your live address, for example:
+   ```js
+   website:  'https://aspire-achieve.netlify.app',
+   logoUrl:  'https://aspire-achieve.netlify.app/assets/logo.png',
+   ```
+2. Click **Save**, then publish the change as described in "Changing the Google script" below.
+
+Until then, the emails show a green "A" badge in place of the logo.
+
+---
+
 ## Making changes later
 
 **Changing website text, prices or contact details:**
@@ -176,6 +201,7 @@ If both happened, you're done.
 |---|---|
 | Form says "The form isn't connected yet" | The URL wasn't pasted into `index.html` (step 2.4), or the quotation marks were removed. |
 | Form says "Thank you" but no row in the Sheet | In step 1.4, "Who has access" must be **Anyone**. Fix it under **Deploy → Manage deployments → pencil**. Also check **Executions** in the Apps Script left sidebar for errors. |
+| Visitor didn't get the confirmation email | Check `SEND_AUTO_REPLY` is `true`, and ask them to check Spam or Promotions. |
 | Row appears but no email | Check Spam. Check `NOTIFY_EMAIL` at the top of the script. Free Gmail accounts can send about 100 script emails per day. |
 | Logo doesn't show on the live site | The `assets` folder wasn't uploaded as a folder. On GitHub, check that `assets/logo.png` exists. |
 | Netlify shows "Page not found" | `index.html` must be at the top level of the repository, not inside another folder. |
