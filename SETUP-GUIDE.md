@@ -24,6 +24,7 @@ Previews of both emails are in `email-previews/`.
 | File | What it is |
 |---|---|
 | `index.html` | The website |
+| `privacy.html` | The Privacy Notice (linked from the contact form and footer) |
 | `assets/logo.png` | The logo |
 | `google-apps-script/Code.gs` | The script that saves to the Sheet and sends the emails |
 | `email-previews/` | Pictures of the notification and confirmation emails |
@@ -102,10 +103,10 @@ Optional check: paste that URL into a new browser tab. You should see a short me
 ### 2.3 Upload the website files
 
 1. On the new, empty repository page, click the link **uploading an existing file**.
-2. Open the unzipped folder on your computer. Select **`index.html`**, the **`assets`** folder, the **`google-apps-script`** folder and **`SETUP-GUIDE.md`**, and drag them all into the browser window.
+2. Open the unzipped folder on your computer. Select **`index.html`**, **`privacy.html`**, the **`assets`** folder, the **`google-apps-script`** folder and **`SETUP-GUIDE.md`**, and drag them all into the browser window.
    - Drag the folders themselves, not just the files inside, so `logo.png` stays inside `assets`. (If your browser won't take folders, use Chrome or Edge.)
 3. Wait until all files are listed, then scroll down and click **Commit changes**.
-4. You should now see `index.html`, `assets`, `google-apps-script` and `SETUP-GUIDE.md` in the repository.
+4. You should now see `index.html`, `privacy.html`, `assets`, `google-apps-script` and `SETUP-GUIDE.md` in the repository.
 
 ### 2.4 Connect the contact form
 
@@ -204,6 +205,7 @@ Until then, the emails show a green "A" badge in place of the logo.
 | Visitor didn't get the confirmation email | Check `SEND_AUTO_REPLY` is `true`, and ask them to check Spam or Promotions. |
 | Row appears but no email | Check Spam. Check `NOTIFY_EMAIL` at the top of the script. Free Gmail accounts can send about 100 script emails per day. |
 | Logo doesn't show on the live site | The `assets` folder wasn't uploaded as a folder. On GitHub, check that `assets/logo.png` exists. |
+| Privacy Notice link shows "Page not found" | `privacy.html` wasn't uploaded. Add it at the top level of the repository, next to `index.html`. |
 | Netlify shows "Page not found" | `index.html` must be at the top level of the repository, not inside another folder. |
 
 ## Privacy and DPDP Act compliance
