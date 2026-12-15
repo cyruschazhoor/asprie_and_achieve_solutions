@@ -25,10 +25,13 @@ const BUSINESS = {
   email:    'jennifer.rodrigues96@gmail.com',
   website:  '',  // e.g. 'https://aspire-achieve.netlify.app' (adds a link in the emails)
   logoUrl:  '',  // e.g. 'https://aspire-achieve.netlify.app/assets/logo.png' (shows the logo in the emails)
+  privacyUrl: '', // e.g. 'https://aspire-achieve.netlify.app/privacy.html' (links the Privacy Notice in the auto-reply)
 };
 // ============================================================================
 
-const HEADERS = ['Timestamp', 'First Name', 'Last Name', 'Contact Number', 'Email', 'Message', 'Page', 'Status'];
+// 'Consent' is the last column so sheets created before it was added keep their Status dropdown in place.
+const HEADERS = ['Timestamp', 'First Name', 'Last Name', 'Contact Number', 'Email', 'Message', 'Page', 'Status', 'Consent'];
+const STATUS_COL = HEADERS.indexOf('Status') + 1;
 
 /** Handles form POSTs from the website. */
 function doPost(e) {
@@ -49,6 +52,8 @@ function doPost(e) {
       email:     clean(p.email, 120),
       message:   clean(p.message, 3000),
       page:      clean(p.page, 300),
+      consent:   clean(p.consent, 10),
+      consentVersion: clean(p.consentVersion, 60),
       received:  new Date(),
     };
 
@@ -57,12 +62,15 @@ function doPost(e) {
         !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(entry.email)) {
       return json({ ok: false, error: 'Missing or invalid fields' });
     }
+    // DPDP Act: only store data when the visitor ticked the consent box.
+    if (entry.consent !== 'yes') return json({ ok: false, error: 'Consent not given' });
 
     const sheet = getSheet_();
     sheet.appendRow([
       entry.received,
       safe(entry.firstName), safe(entry.lastName), safe(entry.phone),
       safe(entry.email), safe(entry.message), entry.page, 'New',
+      'Yes (' + safe(entry.consentVersion || 'unversioned') + ')',
     ]);
     entry.refNo = sheet.getLastRow() - 1;
     entry.sheetUrl = sheet.getParent().getUrl() + '#gid=' + sheet.getSheetId();
@@ -176,7 +184,11 @@ function autoReplyEmail_(d) {
     '<p style="margin:24px 0 0;font-size:16px;line-height:1.5;color:#2b2a33">Warm regards,<br><b>' + esc_(BUSINESS.person) + '</b><br>' +
       '<span style="color:#6b6a73;font-size:14px">' + esc_(BUSINESS.title) + '<br>' + esc_(BUSINESS.name) + '</span></p>' +
     '<p style="margin:28px 0 0;padding:14px 16px;background:#fbf1ef;border-radius:6px;font-size:13px;line-height:1.5;color:#7a3e36">' +
-      'If you are in crisis or need urgent help, please contact your local emergency services or the Tele-MANAS helpline at <b>14416</b> (24x7, free).</p>';
+      'If you are in crisis or need urgent help, please contact your local emergency services or the Tele-MANAS helpline at <b>14416</b> (24x7, free).</p>' +
+    '<p style="margin:18px 0 0;font-size:12px;line-height:1.5;color:#6b6a73">' +
+      'We use your details only to respond to your enquiry' +
+      (BUSINESS.privacyUrl ? ', as described in our <a href="' + esc_(BUSINESS.privacyUrl) + '" style="color:#3f6f4c">Privacy Notice</a>' : '') + '. ' +
+      'To withdraw your consent or have your data deleted, reply to this email with the subject "Data request".</p>';
 
   const text =
     'Thank you, ' + d.firstName + '.\n\n' +
@@ -185,7 +197,9 @@ function autoReplyEmail_(d) {
     'Your message:\n' + d.message + '\n\n' +
     'If you\'d like to speak sooner, call or WhatsApp us on ' + BUSINESS.phone + '.\n\n' +
     'Warm regards,\n' + BUSINESS.person + '\n' + BUSINESS.title + '\n' + BUSINESS.name + '\n\n' +
-    'If you are in crisis or need urgent help, please contact your local emergency services or the Tele-MANAS helpline at 14416 (24x7, free).\n';
+    'If you are in crisis or need urgent help, please contact your local emergency services or the Tele-MANAS helpline at 14416 (24x7, free).\n\n' +
+    'We use your details only to respond to your enquiry' + (BUSINESS.privacyUrl ? ' (Privacy Notice: ' + BUSINESS.privacyUrl + ')' : '') + '. ' +
+    'To withdraw your consent or have your data deleted, reply to this email with the subject "Data request".\n';
 
   return { subject: subject, html: layout_(body, 'We\'ve received your message and will be in touch soon.'), text: text };
 }
@@ -251,7 +265,11 @@ function getSheet_() {
     // Status dropdown so the client can track follow-ups.
     const rule = SpreadsheetApp.newDataValidation()
       .requireValueInList(['New', 'Contacted', 'Booked', 'Closed'], true).build();
-    sheet.getRange(2, HEADERS.length, 1000, 1).setDataValidation(rule);
+    sheet.getRange(2, STATUS_COL, 1000, 1).setDataValidation(rule);
+  } else if (sheet.getRange(1, HEADERS.length).getValue() !== HEADERS[HEADERS.length - 1]) {
+    // Sheet made by an older version of this script: add the new Consent header.
+    sheet.getRange(1, HEADERS.length).setValue(HEADERS[HEADERS.length - 1])
+      .setFontWeight('bold').setBackground('#c9d9cf');
   }
   return sheet;
 }

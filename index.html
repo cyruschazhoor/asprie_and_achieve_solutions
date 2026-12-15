@@ -118,6 +118,9 @@
   .status.ok{display:block;background:#e3efe5;color:#2c5a38}
   .status.bad{display:block;background:#f6e3e0;color:#8d3a31}
   .btn[disabled]{opacity:.6;cursor:wait}
+  .consent{display:flex;gap:12px;align-items:flex-start;font-size:14px;font-weight:400;margin:0;line-height:1.55;color:var(--ink);background:#fdfcf7;border:1.5px solid #dcd8c8;border-radius:10px;padding:14px 16px;cursor:pointer}
+  .consent input{flex:none;width:20px;height:20px;margin-top:2px;accent-color:var(--forest);cursor:pointer}
+  .field.invalid .consent{border-color:#b4534a}
 
   footer{background:var(--ink);color:#bdbbb1;padding:40px 0;font-size:14px}
   footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:center}
@@ -283,10 +286,17 @@
             <textarea id="message" name="message" required maxlength="3000" placeholder="Tell us a little about what you're looking for."></textarea>
             <div class="err">Please write a short message.</div>
           </div>
+          <div class="field">
+            <label class="consent" for="consent">
+              <input type="checkbox" id="consent" name="consent" value="yes" required>
+              <span>I agree that Aspire &amp; Achieve Solutions may use the details above to respond to my enquiry, as described in the <a href="privacy.html" target="_blank">Privacy Notice</a>. I am 18 or older, or I am a parent or guardian writing on a child's behalf. I can withdraw this consent at any time by emailing <a href="mailto:jennifer.rodrigues96@gmail.com?subject=Data%20request">jennifer.rodrigues96@gmail.com</a>. <span class="req">*</span></span>
+            </label>
+            <div class="err">Please tick this box so we can reply to you.</div>
+          </div>
           <div class="hp" aria-hidden="true"><label>Leave empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
           <div class="form-foot">
             <button class="btn" type="submit" id="submit-btn">Send message</button>
-            <span class="privacy">Your details are only used to respond to your enquiry.</span>
+            <span class="privacy">Please don't include detailed health information here. We'll discuss that privately.</span>
           </div>
           <div class="status" id="form-status" role="status" aria-live="polite"></div>
         </form>
@@ -298,7 +308,7 @@
 <footer>
   <div class="wrap">
     <span>© <span id="yr"></span> Aspire &amp; Achieve Solutions · Career Guidance &amp; Counselling</span>
-    <span><a href="tel:+919819319396">+91 98193 19396</a> · <a href="mailto:jennifer.rodrigues96@gmail.com">Email us</a></span>
+    <span><a href="tel:+919819319396">+91 98193 19396</a> · <a href="mailto:jennifer.rodrigues96@gmail.com">Email us</a> · <a href="privacy.html">Privacy Notice</a> · <a href="mailto:jennifer.rodrigues96@gmail.com?subject=Data%20request">Withdraw consent / delete my data</a></span>
   </div>
 </footer>
 
@@ -334,20 +344,27 @@
     lastName:  v => v.trim().length > 0,
     phone:     v => /^[+()\d\s-]{7,20}$/.test(v.trim()) && v.replace(/\D/g,"").length >= 7,
     email:     v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()),
-    message:   v => v.trim().length > 1
+    message:   v => v.trim().length > 1,
+    consent:   (v, el) => el.checked
   };
+  // Bump this if the consent wording or Privacy Notice changes, so each enquiry records what was agreed to.
+  const CONSENT_VERSION = "privacy-notice-2026-12-15";
   function validate(){
     let ok = true;
     for (const [name, test] of Object.entries(rules)) {
-      const el = form.elements[name], good = test(el.value);
+      const el = form.elements[name], good = test(el.value, el);
       el.closest(".field").classList.toggle("invalid", !good);
       if (!good && ok) { el.focus(); ok = false; }
     }
     return ok;
   }
+  form.addEventListener("change", e => {
+    if (e.target.name === "consent" && e.target.checked) e.target.closest(".field").classList.remove("invalid");
+  });
   form.addEventListener("input", e => {
     const f = e.target.closest(".field");
-    if (f && f.classList.contains("invalid") && rules[e.target.name](e.target.value)) f.classList.remove("invalid");
+    const rule = rules[e.target.name];
+    if (f && rule && f.classList.contains("invalid") && rule(e.target.value, e.target)) f.classList.remove("invalid");
   });
   form.addEventListener("submit", async e => {
     e.preventDefault();
@@ -362,6 +379,8 @@
     btn.disabled = true; btn.textContent = "Sending…";
     const data = new URLSearchParams();
     ["firstName","lastName","phone","email","message"].forEach(k => data.append(k, form.elements[k].value.trim()));
+    data.append("consent", "yes");
+    data.append("consentVersion", CONSENT_VERSION);
     data.append("page", location.href);
     try {
       // Apps Script web apps don't send CORS headers, so we use no-cors (response is opaque).
