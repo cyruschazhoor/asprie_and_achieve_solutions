@@ -24,6 +24,7 @@ Previews of both emails are in `email-previews/`.
 | File | What it is |
 |---|---|
 | `index.html` | The website |
+| `privacy.html` | The Privacy Notice (linked from the contact form and footer) |
 | `assets/logo.png` | The logo |
 | `google-apps-script/Code.gs` | The script that saves to the Sheet and sends the emails |
 | `email-previews/` | Pictures of the notification and confirmation emails |
@@ -65,7 +66,7 @@ This creates the column headers, gives the script permission, and sends a test e
 4. You may see "Google hasn't verified this app". This is normal for your own scripts. Click **Advanced**, then **Go to Website Contact Form (unsafe)**, then **Allow**.
 5. Wait for "Execution completed" at the bottom.
 6. Check two things:
-   - The Sheet now has a tab called **Enquiries** with headers (Timestamp, First Name, Last Name, Contact Number, Email, Message, Page).
+   - The Sheet now has a tab called **Enquiries** with headers (Timestamp, First Name, Last Name, Contact Number, Email, Message, Page, Status, Consent).
    - Two sample emails arrived at the notification address: a "New enquiry" notification and the visitor's "Thank you" confirmation (both for a test enquiry from "Priya Sharma (TEST)"). Check Spam if you don't see them, and mark them **Not spam**.
 
 ### 1.4 Publish the script as a web app
@@ -102,10 +103,10 @@ Optional check: paste that URL into a new browser tab. You should see a short me
 ### 2.3 Upload the website files
 
 1. On the new, empty repository page, click the link **uploading an existing file**.
-2. Open the unzipped folder on your computer. Select **`index.html`**, the **`assets`** folder, the **`google-apps-script`** folder and **`SETUP-GUIDE.md`**, and drag them all into the browser window.
+2. Open the unzipped folder on your computer. Select **`index.html`**, **`privacy.html`**, the **`assets`** folder, the **`google-apps-script`** folder and **`SETUP-GUIDE.md`**, and drag them all into the browser window.
    - Drag the folders themselves, not just the files inside, so `logo.png` stays inside `assets`. (If your browser won't take folders, use Chrome or Edge.)
 3. Wait until all files are listed, then scroll down and click **Commit changes**.
-4. You should now see `index.html`, `assets`, `google-apps-script` and `SETUP-GUIDE.md` in the repository.
+4. You should now see `index.html`, `privacy.html`, `assets`, `google-apps-script` and `SETUP-GUIDE.md` in the repository.
 
 ### 2.4 Connect the contact form
 
@@ -204,9 +205,26 @@ Until then, the emails show a green "A" badge in place of the logo.
 | Visitor didn't get the confirmation email | Check `SEND_AUTO_REPLY` is `true`, and ask them to check Spam or Promotions. |
 | Row appears but no email | Check Spam. Check `NOTIFY_EMAIL` at the top of the script. Free Gmail accounts can send about 100 script emails per day. |
 | Logo doesn't show on the live site | The `assets` folder wasn't uploaded as a folder. On GitHub, check that `assets/logo.png` exists. |
+| Privacy Notice link shows "Page not found" | `privacy.html` wasn't uploaded. Add it at the top level of the repository, next to `index.html`. |
 | Netlify shows "Page not found" | `index.html` must be at the top level of the repository, not inside another folder. |
 
-## Privacy
+## Privacy and DPDP Act compliance
+
+The site follows the basics of India's Digital Personal Data Protection Act, 2023:
+
+- **Privacy Notice** at `privacy.html`, linked from the form and the footer. It lists what is collected, why, how long it is kept, who to contact, and how to complain to the Data Protection Board. If anything in it changes (for example, how long enquiries are kept), edit the page, update its "Last updated" date, and change `CONSENT_VERSION` in `index.html` to match.
+- **Consent checkbox** on the contact form. It is not ticked in advance and the form can't be sent without it. The Apps Script refuses submissions without consent and records `Yes (privacy-notice-…)` in the **Consent** column, so each enquiry shows what the visitor agreed to.
+- **Withdrawing consent / deleting data**: visitors email `jennifer.rodrigues96@gmail.com` with the subject "Data request" (linked in the footer, the form and the auto-reply).
+
+What the client needs to do to keep this true:
+
+1. **Answer data requests.** When a "Data request" email arrives, confirm it comes from the same email as the enquiry, then do what is asked (delete the row in the Sheet and the related emails, correct details, or send a summary of what is held). Reply within 90 days at most; sooner is better.
+2. **Delete old enquiries.** Once a month, delete rows (and the matching notification emails) for people who didn't become clients and haven't been in touch for 12 months. This is the period promised in the Privacy Notice.
+3. **Keep the Gmail account secure** with 2-Step Verification, and don't share the Sheet more widely than needed.
+
+**Updating the Apps Script after this change:** publish the website change first, then paste the new `Code.gs` over the old one in Apps Script, save, and use **Deploy → Manage deployments → pencil → Version: New version → Deploy**. The web app URL stays the same. The new script adds the **Consent** header to the Sheet by itself. Optionally set `privacyUrl` in `BUSINESS` to the live `privacy.html` address so the auto-reply links to it.
+
+Other notes:
 
 - The Google Sheet is private to the account that created it. Share it only with people who should see client enquiries (Share button, top right of the Sheet).
 - Visitors can't see the Sheet or other people's submissions.
